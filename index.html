@@ -20,10 +20,11 @@
 <meta name="theme-color" content="#17100a">
 <style>
   * { box-sizing: border-box; }
+  html, body { overscroll-behavior: none; }   /* 下へのスワイプで再読み込みされないように */
   body { margin: 0; padding: 6px; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; background: #17100a; color: #fff6e6; text-align: center; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overflow-x: hidden; }
   h1 { font-size: 18px; margin: 2px 0 6px; letter-spacing: .1em; }
   /* 絵の見える範囲（右を少し切る）: 1000 x 1402 */
-  #stage { position: relative; margin: 0 auto; max-width: 100%; aspect-ratio: 1000 / 1402; overflow: hidden; border-radius: 10px; container-type: inline-size; }
+  #stage { position: relative; margin: 0 auto; max-width: 100%; aspect-ratio: 1000 / 1402; overflow: hidden; border-radius: 10px; container-type: inline-size; touch-action: none; }   /* 蛇口を回す指の動きを、スクロールにとられない（SVGの中の指定は効かないので、外側の枠に付ける） */
   #stage > svg, #fx, #tint, #pic { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #fx, #tint, #pic { pointer-events: none; }
   #pic { object-fit: cover; object-position: 0 50%; display: none; }   /* 背景の絵と同じ切り方 */
@@ -159,6 +160,10 @@ taps.forEach(t => {
   });
   ['pointerup', 'pointercancel'].forEach(n => t.hit.addEventListener(n, () => pid = null));
 });
+
+// 画面の枠の上では、指の動きでページがスクロール・再読み込みされないようにする
+$('stage').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
 
 function turnTap(t, d) {
   const next = Math.max(0, Math.min(PARAM.turn, t.angle + d));
