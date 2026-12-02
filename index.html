@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>40.0℃にして浴びろ</title>
+<!-- 検索やSNSで表示される説明・カード画像（公開先：https://gunhana.com/shower/） -->
+<meta name="description" content="赤と青の蛇口を回して、シャワーを40.0℃にして浴びろ。お湯は遅れて変わる。確かめるほど点が減る。ブラウザで遊べる無料ゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="40.0℃にして浴びろ">
+<meta property="og:description" content="ちょうどいい湯加減を当てろ。ブラウザで今すぐ遊べる無料ゲーム。">
+<meta property="og:url" content="https://gunhana.com/shower/">
+<meta property="og:image" content="https://gunhana.com/shower/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="40.0℃にして浴びろ">
+<meta name="twitter:description" content="ちょうどいい湯加減を当てろ。">
+<meta name="twitter:image" content="https://gunhana.com/shower/ogp.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#17100a">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 6px; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; background: #17100a; color: #fff6e6; text-align: center; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overflow-x: hidden; }
+  h1 { font-size: 18px; margin: 2px 0 6px; letter-spacing: .1em; }
+  /* 絵の見える範囲（右を少し切る）: 1000 x 1402 */
+  #stage { position: relative; margin: 0 auto; max-width: 100%; aspect-ratio: 1000 / 1402; overflow: hidden; border-radius: 10px; container-type: inline-size; }
+  #stage > svg, #fx, #tint, #pic { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #fx, #tint, #pic { pointer-events: none; }
+  #pic { object-fit: cover; object-position: 0 50%; display: none; }   /* 背景の絵と同じ切り方 */
+  .hit { fill: transparent; touch-action: none; cursor: grab; }
+  #temp, #info, #panel { position: absolute; left: 0; right: 0; pointer-events: none; text-shadow: 0 0 6px #000, 0 0 6px #000, 0 2px 3px #000; font-variant-numeric: tabular-nums; }
+  #temp { top: 1.5cqw; font-size: 14cqw; font-weight: bold; line-height: 1.2; }
+  #info { top: 19cqw; font-size: 4.6cqw; font-weight: bold; }
+  #stage.done #info { font-size: 6cqw; top: 18cqw; }
+  #info b { font-size: 11cqw; color: #ffe27a; margin-right: 3cqw; }
+  #panel { bottom: 0; padding: 7cqw 2cqw 3cqw; background: linear-gradient(transparent, #000a 28%, #000c); display: none; }
+  #stage.done #panel { display: block; }
+  #label { display: inline-block; font-size: 5cqw; font-weight: bold; padding: .4cqw 4cqw; border: 1px solid #fff6e6; border-radius: 10cqw; text-shadow: none; background: #0008; }
+  #word { font-size: 9cqw; font-weight: bold; white-space: nowrap; line-height: 1.5; }
+  #detail { font-size: 4.2cqw; }
+  #mute { position: absolute; right: 2cqw; top: 2cqw; margin: 0; padding: 4px 10px; font-size: 13px; background: #000a; }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  #stage.god #word, #stage.secret #word { color: #ffe27a; }
+  #stage.god #label, #stage.secret #label { background: #ffe27a; border-color: #fff; color: #3a2200; }
+  #stage.miracle #flash { animation: flash 1.6s ease-out; }
+  #stage.miracle #label { animation: pop .5s .2s both, blink .5s 1s 6 alternate; }
+  #stage.miracle #temp, #stage.miracle #info { color: #ffe27a; animation: pop .6s both; }
+  @keyframes flash { 0%, 20% { opacity: 1; } 35% { opacity: .2; } 45% { opacity: .9; } 100% { opacity: 0; } }
+  @keyframes pop { from { scale: 2.4; opacity: 0; } to { scale: 1; opacity: 1; } }
+  @keyframes blink { to { filter: brightness(1.6); box-shadow: 0 0 8cqw #ffe27a; } }
+  #check { background: #35566b; line-height: 1.2; vertical-align: middle; }
+  #check small { display: block; font-size: 12px; font-weight: normal; }
+  #before button, #after button { font-size: 16px; padding: 10px 14px; margin: 8px 3px 2px; }
+  #stage.shake { animation: shake .09s linear 9; }
+  #stage.shiver { animation: shiver .05s linear 26; }
+  @keyframes shake { 0%,100% { translate: 0 0; } 25% { translate: -10px 4px; } 75% { translate: 10px -4px; } }
+  @keyframes shiver { 0%,100% { translate: 0 0; } 50% { translate: 5px 0; } }
+  #note { font-size: 13px; min-height: 18px; }
+  #viewer { position: fixed; inset: 0; z-index: 9; background: #000e; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px; }
+  #viewer img { max-width: 100%; max-height: 72vh; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+  button, a.btn { font-family: inherit; font-size: 20px; font-weight: bold; padding: 10px 26px; margin: 8px 4px 2px; border: 1px solid #e9c98f; border-radius: 30px; background: #8a3b22; color: #fff6e6; text-decoration: none; display: inline-block; cursor: pointer; }
+  button:disabled { opacity: .4; }
+  #share { background: #000; }
+  #save { background: #4a3a22; }
+  #after { display: none; }
+  #best { font-size: 14px; min-height: 20px; }
+</style>
+</head>
+<body>
+<h1>40.0℃にして浴びろ</h1>
+<div id="stage">
+  <svg id="scene" viewBox="0 0 1000 1402">
+    <defs>
+      <!-- ハンドルの形（元の絵からここだけ切り抜く） -->
+      <clipPath id="clipHot">
+        <circle cx="349" cy="1081" r="60"/>
+        <circle cx="356" cy="991" r="35"/><circle cx="263" cy="1075" r="35"/>
+        <circle cx="443" cy="1070" r="35"/><circle cx="352" cy="1171" r="36"/>
+        <polygon points="331,990 381,990 375,1081 325,1081"/>
+        <polygon points="262,1048 349,1052 349,1110 262,1102"/>
+        <polygon points="349,1048 443,1044 443,1096 349,1112"/>
+        <polygon points="322,1081 376,1081 378,1172 326,1172"/>
+      </clipPath>
+      <clipPath id="clipCold">
+        <circle cx="810" cy="1080" r="60"/>
+        <circle cx="802" cy="992" r="35"/><circle cx="716" cy="1069" r="35"/>
+        <circle cx="896" cy="1073" r="35"/><circle cx="808" cy="1170" r="36"/>
+        <polygon points="777,992 827,992 835,1080 785,1080"/>
+        <polygon points="716,1043 810,1050 810,1110 716,1096"/>
+        <polygon points="810,1048 896,1047 896,1099 810,1112"/>
+        <polygon points="783,1080 837,1080 833,1171 782,1171"/>
+      </clipPath>
+    </defs>
+    <image href="images/room.webp" width="1122" height="1402"/>
+    <!-- 開き具合の目盛り -->
+    <g fill="none" stroke-width="12" stroke-linecap="round">
+      <path id="gaugeHot" stroke="#ff5a3c"/>
+      <path id="gaugeCold" stroke="#4aa8ff"/>
+    </g>
+    <g id="spinHot"><image href="images/handles.webp" width="1122" height="1402" clip-path="url(#clipHot)"/></g>
+    <g id="spinCold"><image href="images/handles.webp" width="1122" height="1402" clip-path="url(#clipCold)"/></g>
+    <circle class="hit" id="hitHot" cx="349" cy="1081" r="185"/>
+    <circle class="hit" id="hitCold" cx="810" cy="1080" r="185"/>
+  </svg>
+  <canvas id="fx" width="1000" height="1402"></canvas>
+  <div id="tint"></div>
+  <img id="pic" alt="">
+  <div id="temp">--</div>
+  <div id="info"></div>
+  <div id="panel"><div id="label"></div><div id="word"></div><div id="detail"></div></div>
+  <div id="flash"></div>
+  <button id="mute"></button>
+</div>
+<div id="before"><button id="check" disabled>手で確かめる</button><button id="go" disabled>浴びる</button></div>
+<div id="after">
+  <button id="again">もう1回</button>
+  <button id="save">画像を保存</button>
+  <button id="share">Xでシェア</button>
+  <div id="note"></div>
+</div>
+<div id="viewer">
+  <div>画像を長押しして保存してください</div>
+  <img id="viewImg" alt="結果">
+  <button id="close">とじる</button>
+</div>
+<div id="best"></div>
+
+<script src="scenes.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const now = () => performance.now() / 1000;
+
+/* ---- 蛇口 ---- */
+const taps = [
+  { hit: $('hitHot'),  spin: $('spinHot'),  gauge: $('gaugeHot'),  x: 349, y: 1081, angle: 0 },
+  { hit: $('hitCold'), spin: $('spinCold'), gauge: $('gaugeCold'), x: 810, y: 1080, angle: 0 }
+];
+const [hotTap, coldTap] = taps;
+
+function drawTap(t) {
+  t.spin.setAttribute('transform', `rotate(${t.angle} ${t.x} ${t.y})`);
+  const R = 140, a = t.angle * Math.PI / 180;
+  const p = r => `${t.x + R * Math.sin(r)} ${t.y - R * Math.cos(r)}`;
+  t.gauge.setAttribute('d', t.angle < 1 ? '' : `M ${p(0)} A ${R} ${R} 0 ${t.angle > 180 ? 1 : 0} 1 ${p(a)}`);
+}
+
+taps.forEach(t => {
+  let grab = 0, pid = null;
+  const at = e => {
+    const r = t.hit.getBoundingClientRect();
+    return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI;
+  };
+  t.hit.addEventListener('pointerdown', e => { pid = e.pointerId; grab = at(e); t.hit.setPointerCapture(pid); });
+  t.hit.addEventListener('pointermove', e => {
+    if (e.pointerId !== pid || (state !== 'ready' && state !== 'run')) return;
+    const a = at(e), d = ((a - grab + 540) % 360) - 180;
+    grab = a;
+    turnTap(t, d);
+  });
+  ['pointerup', 'pointercancel'].forEach(n => t.hit.addEventListener(n, () => pid = null));
+});
+
+function turnTap(t, d) {
+  const next = Math.max(0, Math.min(PARAM.turn, t.angle + d));
+  if (next === t.angle) return;
+  if (state === 'ready') {
+    state = 'run'; started = now(); hist = [{ t: started, h: 0, c: 0 }];
+    $('go').disabled = false;
+    drawCheck();
+  }
+  turnSound(next - t.angle);
+  t.angle = next;
+  drawTap(t);
+}
+
+/* ---- お湯と湯気 ---- */
+const fx = $('fx').getContext('2d');
+const HEAD = { x: 559, y: 236, r: 70 };   // シャワーヘッドの位置（見える範囲の座標）
+const drops = Array.from({ length: 220 }, () => ({
+  p: Math.random(), a: Math.random() * 6.28, r: Math.sqrt(Math.random()), v: .8 + Math.random() * .5
+}));
+const puffs = Array.from({ length: 14 }, () => ({ p: Math.random(), x: Math.random() * 1000, s: 150 + Math.random() * 180 }));
+
+function drawWater(dt, flow) {
+  fx.clearRect(0, 0, 1000, 1402);
+  if (flow <= 0) return;
+  const n = Math.ceil(Math.min(1, .12 + flow * .6) * drops.length);
+  fx.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const d = drops[i];
+    d.p += dt * 1.3 * d.v;
+    if (d.p > 1) d.p -= 1;
+    // 手前に向かって広がりながら落ちる
+    const pos = p => ({
+      x: HEAD.x + Math.cos(d.a) * d.r * (HEAD.r + p * 330),
+      y: HEAD.y + Math.sin(d.a) * d.r * HEAD.r + p * p * 1000 + p * 220
+    });
+    const from = pos(Math.max(0, d.p - .045)), to = pos(d.p);
+    fx.strokeStyle = `rgba(255,246,230,${.55 * (1 - d.p * .6)})`;
+    fx.lineWidth = 2 + d.p * 5;
+    fx.beginPath(); fx.moveTo(from.x, from.y); fx.lineTo(to.x, to.y); fx.stroke();
+  }
+  const steam = Math.max(0, Math.min(1, (temp - PARAM.steamFrom) / 10));   // 熱すぎるときだけ出る（温度のヒントにしすぎない）
+  if (!steam) return;
+  for (const s of puffs) {
+    s.p = (s.p + dt * .22) % 1;
+    const y = 1450 - s.p * 1100, r = s.s * (.6 + s.p);
+    const g = fx.createRadialGradient(s.x, y, 0, s.x, y, r);
+    g.addColorStop(0, `rgba(255,250,240,${.42 * steam * Math.sin(s.p * Math.PI)})`);
+    g.addColorStop(1, 'rgba(255,250,240,0)');
+    fx.fillStyle = g;
+    fx.fillRect(s.x - r, y - r, r * 2, r * 2);
+  }
+}
+
+/* ---- 音 ---- */
+// 公開ページ（http）では WebAudio、ダブルクリックで開いたとき（file）は <audio> で鳴らす
+let muted = localStorage.getItem('shower-mute') === '1';
+const web = location.protocol.startsWith('http') && (window.AudioContext || window.webkitAudioContext);
+const actx = web ? new web() : null;
+const sounds = {};
+for (const [key, s] of Object.entries(SOUNDS)) {
+  const url = `sounds/${s.file}.mp3`;
+  const o = sounds[key] = { base: s.volume };
+  if (actx) {
+    o.gain = actx.createGain();
+    o.gain.connect(actx.destination);
+    fetch(url).then(r => r.arrayBuffer()).then(b => actx.decodeAudioData(b)).then(b => o.buf = b).catch(() => {});
+  } else {
+    o.el = new Audio(url);
+    o.el.preload = 'auto';
+  }
+}
+
+function play(key, loopIt = false, scale = 1) {
+  const o = sounds[key];
+  if (muted) return;
+  const v = o.base * scale;
+  if (actx) {
+    if (!o.buf) return;
+    if (o.src) o.src.stop();
+    o.src = actx.createBufferSource();
+    o.src.buffer = o.buf; o.src.loop = loopIt;
+    o.gain.gain.value = v;
+    o.src.connect(o.gain);
+    o.src.start();
+  } else {
+    o.el.loop = loopIt; o.el.volume = v; o.el.currentTime = 0;
+    o.el.play().catch(() => {});
+  }
+  o.on = true;
+}
+function stopSound(key) {
+  const o = sounds[key];
+  if (actx) { if (o.src) o.src.stop(); o.src = null; } else o.el.pause();
+  o.on = false;
+}
+const stopAll = () => Object.keys(sounds).forEach(stopSound);
+
+// シャワーの音は開けた量に合わせて大きくする
+function showerSound(flow) {
+  const o = sounds.shower;
+  if (flow <= 0 || muted) { if (o.on) stopSound('shower'); return; }
+  const k = .3 + .7 * Math.min(1, flow / 1.5);
+  if (!o.on) play('shower', true, k);
+  else if (actx) o.gain.gain.value = o.base * k;
+  else o.el.volume = o.base * k;
+}
+
+let turned = 0, lastWipe = 0;
+function turnSound(d) {
+  turned += Math.abs(d);
+  if (turned < 45 || now() - lastWipe < .28) return;
+  turned = 0; lastWipe = now();
+  play('turn');
+}
+
+function drawMute() { $('mute').textContent = muted ? '音：切' : '音：入'; }
+$('mute').addEventListener('click', () => {
+  muted = !muted;
+  localStorage.setItem('shower-mute', muted ? '1' : '0');
+  if (muted) stopAll();
+  drawMute();
+});
+drawMute();
+addEventListener('pointerdown', () => { if (actx && actx.state === 'suspended') actx.resume(); }, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
+
+/* ---- ゲーム ---- */
+// state: ready（回す前）→ run（調整中）→ pour（浴びて待つ）→ end
+let state, lo, hi, temp, hist, prev, started, pressed, mixed;
+let checks, peekUntil = 0;       // 残りの確認回数
+let best = JSON.parse(localStorage.getItem('shower-best7') || 'null');   // { score, temp, time }
+const HIDDEN = '??.?℃';
+
+function drawCheck() {
+  // 確かめるたびに満点が下がる。押す前にそれが分かるように書いておく
+  const cost = checks > 0 ? PARAM.full[PARAM.checks - checks] - PARAM.full[PARAM.checks - checks + 1] : 0;
+  $('check').innerHTML = `手で確かめる<small>${checks > 0 ? `−${cost}点・残り${checks}` : '残り0'}</small>`;
+  $('check').disabled = state !== 'run' || checks <= 0;
+}
+
+function reset() {
+  stopAll();
+  state = 'ready';
+  // 毎回お湯と水の温度を変えて、回す角度の丸暗記を防ぐ
+  lo = PARAM.coldMin + Math.random() * (PARAM.coldMax - PARAM.coldMin);
+  hi = PARAM.hotMin + Math.random() * (PARAM.hotMax - PARAM.hotMin);
+  temp = lo; mixed = { h: 0, c: 0 }; hist = [{ t: now(), h: 0, c: 0 }];
+  taps.forEach(t => { t.angle = 0; drawTap(t); });
+  checks = PARAM.checks; peekUntil = 0; drawCheck();
+  $('temp').textContent = HIDDEN;
+  $('info').textContent = '蛇口をぐるっと回すとスタート';
+  $('tint').style.background = '';
+  $('pic').style.display = 'none';
+  $('pic').onload = null;
+  $('stage').className = '';
+  $('go').disabled = true;
+  $('before').style.display = 'block';
+  $('after').style.display = 'none';
+  showBest();
+}
+
+function showBest() {
+  $('best').textContent = best ? `自己ベスト：${best.score}点（${best.temp.toFixed(1)}℃・${best.time.toFixed(2)}秒）` : '';
+}
+
+function loop() {
+  const t = now(), dt = Math.min(0.1, t - prev); prev = t;
+  if (state === 'run' || state === 'pour') {
+    hist.push({ t, h: hotTap.angle / PARAM.turn, c: coldTap.angle / PARAM.turn });
+    while (hist.length > 1 && hist[1].t <= t - PARAM.delay) hist.shift();
+    mixed = hist[0];
+    const total = mixed.h + mixed.c;
+    if (total > 0) {
+      const target = lo + (hi - lo) * mixed.h / total;    // 混ぜた割合で温度が決まる
+      temp += (target - temp) * (1 - Math.exp(-dt / PARAM.lag));
+    }
+    if (state === 'run') $('temp').textContent = t < peekUntil ? temp.toFixed(1) + '℃' : HIDDEN;
+    if (state === 'run') $('info').textContent = `${(t - started).toFixed(2)}秒`;
+    else if (t - pressed >= PARAM.settle) finish();
+  }
+  drawWater(dt, mixed.h + mixed.c);
+  showerSound(state === 'run' || state === 'pour' ? mixed.h + mixed.c : 0);
+  requestAnimationFrame(loop);
+}
+
+// 5段階＋「神の湯加減」（40.0℃ぴったり）
+function judge(shown) {
+  if (shown === PARAM.goal) return 'god';
+  if (shown < PARAM.coldBelow) return 'cold';
+  if (shown < PARAM.goodMin) return 'lukewarm';
+  if (shown <= PARAM.goodMax) return 'perfect';
+  if (shown <= PARAM.hotAbove) return 'warm';
+  return 'hot';
+}
+
+// 隠し結果。上にあるものほど優先
+function findSecret(r) {
+  const full = PARAM.turn * .97;
+  const hit = {
+    miracle: r.shown === PARAM.goal && r.used === 0 && !r.dry,
+    full: r.hot >= full && r.cold >= full,
+    dry: r.dry,
+    yuzame: r.time >= PARAM.slow,
+    sekkachi: r.time <= PARAM.fast,
+    nandatta: r.used === PARAM.checks && (r.tier === 'cold' || r.tier === 'hot'),
+    zorome: /^(\d)\1\.\1$/.test(r.shown.toFixed(1)),
+    seven: r.time.toFixed(2).endsWith('.77')
+  };
+  return Object.keys(SECRETS).find(k => hit[k]) || null;
+}
+
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function finish() {
+  state = 'end';
+  stopAll();
+  peekUntil = 0;
+  const time = pressed - started;
+  const shown = Math.round(temp * 10) / 10;
+  const diff = Math.round(Math.abs(shown - PARAM.goal) * 10) / 10;
+  const dry = hotTap.angle < 1 && coldTap.angle < 1;
+  const used = PARAM.checks - checks;
+  const tier = dry ? 'cold' : judge(shown);
+  // 点数：100点から、温度のずれ・確かめた回数・時間の3つを引く
+  const lost = {
+    temp: Math.round(diff * 10) * PARAM.minus,
+    check: PARAM.full[0] - PARAM.full[used],
+    time: Math.max(0, Math.floor(time - PARAM.freeTime)) * PARAM.perSec
+  };
+  const score = dry ? 0 : Math.max(0, PARAM.full[0] - lost.temp - lost.check - lost.time);
+  const key = findSecret({ shown, time, used, dry, tier, hot: hotTap.angle, cold: coldTap.angle });
+  const secret = key ? SECRETS[key] : null;
+  const scene = SCENES[tier];
+  const r = {
+    tier, dry,
+    miracle: key === 'miracle',
+    gold: !!secret || tier === 'god',
+    img: secret && secret.img ? secret.img : dry ? null : scene.img,
+    temp: dry ? '--.-℃' : shown.toFixed(1) + '℃',
+    time: time.toFixed(2) + '秒',
+    score: score + '点',
+    label: secret ? secret.name : scene.name,
+    word: pick(secret ? secret.words : scene.words),
+    detail: dry ? `確認${used}回` : `温度−${lost.temp} ・ 確認−${lost.check} ・ 時間−${lost.time}`
+  };
+
+  $('temp').textContent = r.temp;
+  $('info').innerHTML = `<b>${r.score}</b>${r.time}`;
+  $('label').textContent = r.label;
+  $('word').textContent = r.word;
+  $('word').style.fontSize = Math.min(9, 90 / r.word.length) + 'cqw';   // 長い言葉は1行に収まる大きさにする
+  $('detail').textContent = r.detail;
+  $('tint').style.background = r.img ? '' : scene.tint;
+  const effect = tier === 'hot' ? 'shake' : tier === 'cold' ? 'shiver' : tier === 'god' ? 'god' : '';
+  $('stage').className = ['done', effect, secret ? 'secret' : '', r.miracle ? 'miracle' : ''].join(' ');
+  if (r.img) { $('pic').onload = () => $('pic').style.display = 'block'; $('pic').src = r.img; }
+
+  if (r.miracle) [0, 450, 900].forEach(ms => setTimeout(() => { if (state === 'end') { play('perfect'); if (ms) play('good'); } }, ms));
+  else if (dry) play('good');
+  else scene.sounds.forEach(n => play(n));
+
+  // 自己ベストは点数の高い順、同じなら速い順
+  if (score > 0 && (!best || score > best.score || (score === best.score && time < best.time))) {
+    best = { score, temp: shown, time };
+    localStorage.setItem('shower-best7', JSON.stringify(best));
+    $('detail').textContent += ' ・ 自己ベスト！';
+  }
+  showBest();
+  $('after').style.display = 'block';
+  r.text = `${r.score}｜${r.temp}／${r.time}（確認${used}回）\n【${r.label}】${r.word}\n#40度にして浴びろ`;
+  makeCard(r);
+}
+
+/* ---- 結果を1枚の画像にして、保存・シェアする ---- */
+const CARD = { w: 1052, h: 1402 };   // 3:4。Xでほぼ切れずに表示される形
+let card = null;                     // { text, blob }
+const loadImg = src => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = src; });
+
+async function makeCard(r) {
+  const mine = card = { text: r.text, blob: null };
+  $('save').style.display = '';
+  $('save').disabled = true;
+  $('note').textContent = '';
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = CARD.w; cv.height = CARD.h;
+    const g = cv.getContext('2d');
+    if (r.img) g.drawImage(await loadImg(r.img), 0, 0);
+    else {
+      // 結果の絵がないときは、回した蛇口そのままのお風呂場
+      const [room, handles] = await Promise.all([loadImg('images/room.webp'), loadImg('images/handles.webp')]);
+      g.drawImage(room, 0, 0);
+      [['clipHot', hotTap], ['clipCold', coldTap]].forEach(([id, t]) => {
+        const path = new Path2D();
+        for (const el of $(id).children) {
+          const p = new Path2D(), n = name => +el.getAttribute(name);
+          if (el.tagName === 'circle') p.arc(n('cx'), n('cy'), n('r'), 0, Math.PI * 2);
+          else el.getAttribute('points').split(' ').forEach((xy, i) => p[i ? 'lineTo' : 'moveTo'](...xy.split(',').map(Number)));
+          path.addPath(p);
+        }
+        g.save();
+        g.translate(t.x, t.y); g.rotate(t.angle * Math.PI / 180); g.translate(-t.x, -t.y);
+        g.clip(path); g.drawImage(handles, 0, 0);
+        g.restore();
+      });
+      g.fillStyle = SCENES[r.tier].tint;
+      g.fillRect(0, 0, CARD.w, CARD.h);
+    }
+    const write = (text, y, size, color = '#fff6e6', x = CARD.w / 2) => {
+      g.font = `bold ${size}px "Yu Mincho", "Hiragino Mincho ProN", serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      g.shadowColor = '#000'; g.shadowBlur = 16;
+      g.strokeStyle = '#000a'; g.lineWidth = size * .08;
+      g.strokeText(text, x, y, CARD.w - 60);
+      g.fillStyle = color;
+      g.fillText(text, x, y, CARD.w - 60);
+    };
+    const gold = '#ffe27a';
+    const shade = g.createLinearGradient(0, 990, 0, CARD.h);
+    shade.addColorStop(0, '#0000'); shade.addColorStop(.28, '#000a'); shade.addColorStop(1, '#000d');
+    g.fillStyle = shade;
+    g.fillRect(0, 990, CARD.w, CARD.h - 990);
+    write(r.temp, 135, 185, r.miracle ? gold : undefined);
+    // 点数（大きく）と秒数（小さめ）を1行に並べる
+    g.font = 'bold 125px "Yu Mincho", "Hiragino Mincho ProN", serif';
+    const sw = g.measureText(r.score).width;
+    g.font = 'bold 66px "Yu Mincho", "Hiragino Mincho ProN", serif';
+    const tw = g.measureText(r.time).width;
+    const left = (CARD.w - sw - 36 - tw) / 2;
+    write(r.score, 295, 125, gold, left + sw / 2);
+    write(r.time, 305, 66, r.miracle ? gold : undefined, left + sw + 36 + tw / 2);
+    // 段階の名前の札
+    g.save();
+    g.font = 'bold 56px "Yu Mincho", "Hiragino Mincho ProN", serif';
+    const w = g.measureText(r.label).width + 90;
+    g.beginPath(); g.roundRect((CARD.w - w) / 2, 1076, w, 82, 41);
+    g.fillStyle = r.gold ? gold : '#0009'; g.fill();
+    g.lineWidth = 3; g.strokeStyle = '#fff6e6'; g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = r.gold ? '#3a2200' : '#fff6e6';
+    g.fillText(r.label, CARD.w / 2, 1119);
+    g.restore();
+    write(r.word, 1222, 94, r.gold ? gold : undefined);
+    write(r.detail, 1312, 44);
+    write('40.0℃にして浴びろ', 1372, 34);
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .9));
+    if (card !== mine || !blob) return;
+    mine.blob = blob;
+    $('save').disabled = false;
+  } catch (e) {
+    // ダブルクリックで開いたとき（file://）は、ブラウザの決まりで画像を作れない
+    if (card !== mine) return;
+    $('save').style.display = 'none';
+    $('note').textContent = '画像の保存は、公開したページで使えます';
+  }
+}
+
+const touch = () => matchMedia('(pointer: coarse)').matches;
+const pageUrl = () => location.protocol.startsWith('http') ? location.origin + location.pathname : '';
+
+// スマホの共有メニューを画像つきで開く。開けたら true（キャンセルも true）
+async function shareImage(text) {
+  if (!touch() || !navigator.canShare || !card.blob) return false;
+  const file = new File([card.blob], 'shower40.jpg', { type: 'image/jpeg' });
+  if (!navigator.canShare({ files: [file] })) return false;
+  try {
+    await navigator.share(text ? { files: [file], text } : { files: [file] });
+    return true;
+  } catch (e) { return e.name === 'AbortError'; }
+}
+
+$('save').addEventListener('click', async () => {
+  if (await shareImage('')) return;
+  const url = URL.createObjectURL(card.blob);
+  if (touch()) { $('viewImg').src = url; $('viewer').style.display = 'flex'; return; }
+  const link = document.createElement('a');
+  link.href = url; link.download = 'shower40.jpg';
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+});
+$('close').addEventListener('click', () => $('viewer').style.display = 'none');
+
+$('share').addEventListener('click', async () => {
+  const text = card.text + (pageUrl() ? '\n' + pageUrl() : '');
+  if (await shareImage(text)) return;
+  // Xの投稿画面には外から画像を渡せないので、コピーしておいて貼り付けてもらう
+  let copy = null;
+  if (card.blob && navigator.clipboard && window.ClipboardItem) {
+    const png = createImageBitmap(card.blob).then(i => new Promise(ok => {
+      const cv = document.createElement('canvas');
+      cv.width = i.width; cv.height = i.height;
+      cv.getContext('2d').drawImage(i, 0, 0);
+      cv.toBlob(ok, 'image/png');
+    }));
+    copy = navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);   // 画面が切り替わる前に始める
+  }
+  window.open('https://x.com/intent/post?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  try {
+    if (copy) { await copy; $('note').textContent = '画像をコピーしました。投稿欄に貼り付けると画像も付きます'; }
+  } catch (e) {}
+});
+
+$('go').addEventListener('pointerdown', () => {
+  if (state !== 'run') return;
+  state = 'pour'; pressed = now();
+  play('pour');
+  peekUntil = 0; $('temp').textContent = HIDDEN; $('check').disabled = true;
+  $('go').disabled = true;
+  $('before').style.display = 'none';
+  $('info').textContent = 'ジャーーー……';
+});
+// 手で確かめる：少しの間だけ温度が見える（動いている途中なら数字も動く）
+$('check').addEventListener('pointerdown', () => {
+  if (state !== 'run' || checks <= 0 || now() < peekUntil) return;   // 見えている間の連打で点を減らさない
+  checks--; drawCheck();
+  play('good');
+  peekUntil = now() + PARAM.peek;   // この間は、動いている温度がそのまま見える（loop で表示）
+});
+$('again').onclick = reset;
+
+function fit() {
+  $('stage').style.width = Math.max(240, Math.min(innerWidth - 12, (innerHeight - 130) * 1000 / 1402, 600)) + 'px';
+}
+addEventListener('resize', fit);
+
+fit();
+reset();
+prev = now();
+loop();
+</script>
+</body>
+</html>
