@@ -105,7 +105,7 @@
   </svg>
   <canvas id="fx" width="1000" height="1402"></canvas>
   <div id="tint"></div>
-  <img id="pic" alt="">
+  <img id="pic" alt="" decoding="sync">
   <div id="temp">--</div>
   <div id="info"></div>
   <div id="panel"><div id="label"></div><div id="word"></div><div id="detail"></div></div>
@@ -437,6 +437,20 @@ function finish() {
   r.text = `${r.score}｜${r.temp}／${r.time}（確認${used}回）\n【${r.label}】${r.word}\n#40度にして浴びろ`;
   makeCard(r);
 }
+
+/* ---- 結果の絵を先に読み込んでおく ---- */
+// 結果が出てから読み込み始めると、スマホの回線では絵が遅れて出る。遊んでいる間に1枚ずつ読んでおく（1枚ずつなので、遊ぶのをじゃましない）
+const preloadList = [...Object.values(SCENES), ...Object.values(SECRETS)].map(x => x.img).filter(Boolean);
+const preloaded = [];
+function preloadNext() {
+  const src = preloadList.shift();
+  if (!src) return;
+  const i = new Image();
+  i.onload = i.onerror = () => setTimeout(preloadNext, 200);
+  i.src = src;
+  preloaded.push(i);
+}
+addEventListener('load', () => setTimeout(preloadNext, 1500));
 
 /* ---- 結果を1枚の画像にして、保存・シェアする ---- */
 const CARD = { w: 1052, h: 1402 };   // 3:4。Xでほぼ切れずに表示される形
