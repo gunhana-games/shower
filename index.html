@@ -65,6 +65,10 @@
   #save { background: #4a3a22; }
   #after { display: none; }
   #best { font-size: 14px; min-height: 20px; }
+  /* ほかのゲーム（入口サイト）と作者のXへの小さなリンク（蛇口のボタンから離して下に置く） */
+  #links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 10px; }
+  #links a { font-size: 13px; font-weight: bold; text-decoration: none; padding: 6px 14px; border: 1px solid #e9c98f; border-radius: 999px; color: #fff6e6; }
+  #links a.more { color: #ffe27a; border-width: 2px; }
 </style>
 </head>
 <body>
@@ -125,6 +129,10 @@
   <button id="close">とじる</button>
 </div>
 <div id="best"></div>
+<div id="links">
+  <a class="more" href="https://gunhana.com/">ほかのゲームも遊ぶ</a>
+  <a href="https://x.com/gunhana_games" target="_blank" rel="noopener">作者のX</a>
+</div>
 
 <script src="scenes.js"></script>
 <script>
