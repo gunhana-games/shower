@@ -69,6 +69,9 @@
   #links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 10px; }
   #links a { font-size: 13px; font-weight: bold; text-decoration: none; padding: 6px 14px; border: 1px solid #e9c98f; border-radius: 999px; color: #fff6e6; }
   #links a.more { color: #ffe27a; border-width: 2px; }
+  /* 応援欄（gunhana-support.js）は結果が出てから */
+  [data-gh-support] { display: none; }
+  #stage.done ~ [data-gh-support] { display: block; }
 </style>
 </head>
 <body>
@@ -133,6 +136,7 @@
   <a class="more" href="https://gunhana.com/">ほかのゲームも遊ぶ</a>
   <a href="https://x.com/gunhana_games" target="_blank" rel="noopener">作者のX</a>
 </div>
+<div data-gh-support></div>
 
 <script src="scenes.js"></script>
 <script>
@@ -682,5 +686,6 @@ loop();
 })();
 </script>
 <!-- アクセス解析ここまで -->
+<script src="https://gunhana.com/gunhana-support.js" defer></script>
 </body>
 </html>
