@@ -25,14 +25,15 @@
   h1 { font-size: 18px; margin: 2px 0 6px; letter-spacing: .1em; }
   /* 絵の見える範囲（右を少し切る）: 1000 x 1402 */
   #stage { position: relative; margin: 0 auto; max-width: 100%; aspect-ratio: 1000 / 1402; overflow: hidden; border-radius: 10px; container-type: inline-size; touch-action: none; }   /* 蛇口を回す指の動きを、スクロールにとられない（SVGの中の指定は効かないので、外側の枠に付ける） */
-  #stage > svg, #fx, #tint, #pic { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  #fx, #tint, #pic { pointer-events: none; }
+  #stage > svg, #fx, #tint, #pic, #lamp { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #fx, #tint, #pic, #lamp { pointer-events: none; }
   #pic { object-fit: cover; object-position: 0 50%; display: none; }   /* 背景の絵と同じ切り方 */
   .hit { fill: transparent; touch-action: none; cursor: grab; }
   #temp, #info, #panel { position: absolute; left: 0; right: 0; pointer-events: none; text-shadow: 0 0 6px #000, 0 0 6px #000, 0 2px 3px #000; font-variant-numeric: tabular-nums; }
   #temp { top: 1.5cqw; font-size: 14cqw; font-weight: bold; line-height: 1.2; }
   #info { top: 19cqw; font-size: 4.6cqw; font-weight: bold; }
   #stage.done #info { font-size: 6cqw; top: 18cqw; }
+  #info small { display: block; font-size: 4cqw; color: #ffe27a; }
   #info b { font-size: 11cqw; color: #ffe27a; margin-right: 3cqw; }
   #panel { bottom: 0; padding: 7cqw 2cqw 3cqw; background: linear-gradient(transparent, #000a 28%, #000c); display: none; }
   #stage.done #panel { display: block; }
@@ -69,6 +70,21 @@
   #links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 10px; }
   #links a { font-size: 13px; font-weight: bold; text-decoration: none; padding: 6px 14px; border: 1px solid #e9c98f; border-radius: 999px; color: #fff6e6; }
   #links a.more { color: #ffe27a; border-width: 2px; }
+  /* 場所と明かりを選ぶ小さな札（月額メンバーのおまけ。★＝メンバー限定）。蛇口のボタンより目立たせない */
+  #pick { margin: 14px auto 0; max-width: 600px; font-size: 12px; }
+  #pick .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 7px; }
+  #pick .row > span { opacity: .7; margin-right: 2px; }
+  #pick button { font-size: 12px; padding: 4px 11px; margin: 0; border-radius: 999px; border-color: #e9c98f88; background: none; }
+  #pick button.on { background: #e9c98f; border-color: #e9c98f; color: #2a1a0c; }
+  #pick button.lock { opacity: .6; }
+  #pick button i { font-style: normal; color: #ffe27a; margin-right: 3px; }
+  #pick button.on i { color: #8a3b22; }
+  #pickNote { min-height: 18px; margin-top: 7px; color: #ffe27a; font-weight: bold; }
+  /* 合言葉の入口（共通ファイルの色は明るい背景向けなので、暗い背景で読める色にする） */
+  body [data-gh-member] { color: #e9dcc6; }
+  body [data-gh-member] .gh-mem-open, body [data-gh-member] .gh-mem-now p { color: #ffe27a; }
+  body [data-gh-member] .gh-mem-box { color: #5c5248; }   /* 開いた箱は白っぽい地なので、中の文は濃い色 */
+  [data-gh-member] input, [data-gh-support] input { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
   /* 応援欄（gunhana-support.js）は結果が出てから */
   [data-gh-support] { display: none; }
   #stage.done ~ [data-gh-support] { display: block; }
@@ -98,18 +114,25 @@
         <polygon points="810,1048 896,1047 896,1099 810,1112"/>
         <polygon points="783,1080 837,1080 833,1171 782,1171"/>
       </clipPath>
+      <!-- ハンドルだけを切り抜いてある絵（月額メンバーの場所）は、丸く分けるだけ -->
+      <clipPath id="roundHot"><circle r="170"/></clipPath>
+      <clipPath id="roundCold"><circle r="170"/></clipPath>
     </defs>
-    <image href="images/room.webp" width="1122" height="1402"/>
-    <!-- 開き具合の目盛り -->
-    <g fill="none" stroke-width="12" stroke-linecap="round">
-      <path id="gaugeHot" stroke="#ff5a3c"/>
-      <path id="gaugeCold" stroke="#4aa8ff"/>
+    <!-- 場所が変わると、絵・ハンドル・蛇口の位置を入れかえる（setPlace） -->
+    <g id="view">
+      <image id="room" href="images/room.webp" width="1122" height="1402"/>
+      <!-- 開き具合の目盛り -->
+      <g fill="none" stroke-width="12" stroke-linecap="round">
+        <path id="gaugeHot" stroke="#ff5a3c"/>
+        <path id="gaugeCold" stroke="#4aa8ff"/>
+      </g>
+      <g id="spinHot"><image id="imgHot" href="images/handles.webp" width="1122" height="1402" clip-path="url(#clipHot)"/></g>
+      <g id="spinCold"><image id="imgCold" href="images/handles.webp" width="1122" height="1402" clip-path="url(#clipCold)"/></g>
+      <circle class="hit" id="hitHot" cx="349" cy="1081" r="185"/>
+      <circle class="hit" id="hitCold" cx="810" cy="1080" r="185"/>
     </g>
-    <g id="spinHot"><image href="images/handles.webp" width="1122" height="1402" clip-path="url(#clipHot)"/></g>
-    <g id="spinCold"><image href="images/handles.webp" width="1122" height="1402" clip-path="url(#clipCold)"/></g>
-    <circle class="hit" id="hitHot" cx="349" cy="1081" r="185"/>
-    <circle class="hit" id="hitCold" cx="810" cy="1080" r="185"/>
   </svg>
+  <div id="lamp"></div>
   <canvas id="fx" width="1000" height="1402"></canvas>
   <div id="tint"></div>
   <img id="pic" alt="" decoding="sync">
@@ -132,21 +155,28 @@
   <button id="close">とじる</button>
 </div>
 <div id="best"></div>
+<div id="pick">
+  <div class="row" id="pickPlace"></div>
+  <div class="row" id="pickLamp"></div>
+  <div class="row" id="pickSecret"></div>
+  <div id="pickNote"></div>
+</div>
 <div id="links">
   <a class="more" href="https://gunhana.com/">ほかのゲームも遊ぶ</a>
   <a href="https://x.com/gunhana_games" target="_blank" rel="noopener">作者のX</a>
 </div>
+<div data-gh-member></div>
 <div data-gh-support></div>
 
-<script src="scenes.js"></script>
+<script src="scenes.js?v=3"></script>
 <script>
 const $ = id => document.getElementById(id);
 const now = () => performance.now() / 1000;
 
 /* ---- 蛇口 ---- */
 const taps = [
-  { hit: $('hitHot'),  spin: $('spinHot'),  gauge: $('gaugeHot'),  x: 349, y: 1081, angle: 0 },
-  { hit: $('hitCold'), spin: $('spinCold'), gauge: $('gaugeCold'), x: 810, y: 1080, angle: 0 }
+  { hit: $('hitHot'),  spin: $('spinHot'),  gauge: $('gaugeHot'),  img: $('imgHot'),  clip: 'clipHot',  round: 'roundHot',  x: 349, y: 1081, angle: 0 },
+  { hit: $('hitCold'), spin: $('spinCold'), gauge: $('gaugeCold'), img: $('imgCold'), clip: 'clipCold', round: 'roundCold', x: 810, y: 1080, angle: 0 }
 ];
 const [hotTap, coldTap] = taps;
 
@@ -192,14 +222,41 @@ function turnTap(t, d) {
 
 /* ---- お湯と湯気 ---- */
 const fx = $('fx').getContext('2d');
-const HEAD = { x: 559, y: 236, r: 70 };   // シャワーヘッドの位置（見える範囲の座標）
+let HEAD = PLACES.bath.water;   // お湯の出る所（見える範囲の座標）。場所ごとに変わる
 const drops = Array.from({ length: 220 }, () => ({
   p: Math.random(), a: Math.random() * 6.28, r: Math.sqrt(Math.random()), v: .8 + Math.random() * .5
 }));
 const puffs = Array.from({ length: 14 }, () => ({ p: Math.random(), x: Math.random() * 1000, s: 150 + Math.random() * 180 }));
+const flakes = Array.from({ length: 46 }, () => ({ x: Math.random() * 1000, y: Math.random() * 1402, s: 2 + Math.random() * 4, v: .6 + Math.random() * .8 }));
+
+// 露天風呂の雪。風が吹くと横なぐりになる（風の強さは、これで見せる）
+function drawSnow(dt) {
+  fx.lineCap = 'round';
+  fx.strokeStyle = 'rgba(255,255,255,.85)';
+  for (const f of flakes) {
+    const vx = (30 + wind * 1500) * f.v, vy = (150 + wind * 260) * f.v;
+    f.x += vx * dt; f.y += vy * dt;
+    if (f.y > 1410) { f.y = -8; f.x = Math.random() * 1000; }
+    if (f.x > 1010) { f.x = -8; f.y = Math.random() * 1402; }
+    fx.lineWidth = f.s;
+    fx.beginPath(); fx.moveTo(f.x - vx * .012, f.y - vy * .012); fx.lineTo(f.x, f.y); fx.stroke();
+  }
+}
+
+// 朝の洗面台の鏡。お湯が来ると、下からくもる
+function drawFog() {
+  const f = place.fog, g = fx.createLinearGradient(0, f.bottom, 0, f.bottom * (1 - fog) - 1);
+  g.addColorStop(0, `rgba(244,247,250,${.85 * Math.min(1, fog * 2)})`);
+  g.addColorStop(1, 'rgba(244,247,250,0)');
+  fx.beginPath(); f.at.forEach((p, i) => fx[i ? 'lineTo' : 'moveTo'](...p)); fx.closePath();
+  fx.fillStyle = `rgba(24,38,54,${.42 * (1 - fog)})`; fx.fill();   // くもる前は、暗くすんだ鏡
+  fx.fillStyle = g; fx.fill();
+}
 
 function drawWater(dt, flow) {
   fx.clearRect(0, 0, 1000, 1402);
+  if (place.fog) drawFog();
+  if (place.wind) drawSnow(dt);
   if (flow <= 0) return;
   const n = Math.ceil(Math.min(1, .12 + flow * .6) * drops.length);
   fx.lineCap = 'round';
@@ -209,12 +266,12 @@ function drawWater(dt, flow) {
     if (d.p > 1) d.p -= 1;
     // 手前に向かって広がりながら落ちる
     const pos = p => ({
-      x: HEAD.x + Math.cos(d.a) * d.r * (HEAD.r + p * 330),
-      y: HEAD.y + Math.sin(d.a) * d.r * HEAD.r + p * p * 1000 + p * 220
+      x: HEAD.x + Math.cos(d.a) * d.r * (HEAD.r + p * HEAD.wide) + wind * p * p * HEAD.fall * .45,   // 風が吹くと流される
+      y: HEAD.y + Math.sin(d.a) * d.r * HEAD.r + (p * p * .82 + p * .18) * HEAD.fall
     });
     const from = pos(Math.max(0, d.p - .045)), to = pos(d.p);
     fx.strokeStyle = `rgba(255,246,230,${.55 * (1 - d.p * .6)})`;
-    fx.lineWidth = 2 + d.p * 5;
+    fx.lineWidth = 2 + d.p * 5 * Math.min(1, HEAD.wide / 60 + .4);
     fx.beginPath(); fx.moveTo(from.x, from.y); fx.lineTo(to.x, to.y); fx.stroke();
   }
   const steam = Math.max(0, Math.min(1, (temp - PARAM.steamFrom) / 10));   // 熱すぎるときだけ出る（温度のヒントにしすぎない）
@@ -307,7 +364,80 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopA
 // state: ready（回す前）→ run（調整中）→ pour（浴びて待つ）→ end
 let state, lo, hi, temp, hist, prev, started, pressed, mixed;
 let checks, peekUntil = 0;       // 残りの確認回数
-let best = JSON.parse(localStorage.getItem('shower-best7') || 'null');   // { score, temp, time }
+let best = JSON.parse(localStorage.getItem('shower-best7') || 'null');   // { score, temp, time }。場所ごとに別（reset で読み直す）
+
+/* ---- 月額メンバーのおまけ（場所・明かり・かくし結果）---- */
+// 段：0＝なし、1＝おやつ、2＝ごはん、3＝ごちそう。共通ファイルが読めなくても、0 としてふつうに遊べる
+const lvl = () => { try { return window.ghMember ? window.ghMember.level() : 0; } catch (e) { return 0; } };
+const load = (key, def) => { try { return JSON.parse(localStorage.getItem(key)) || def; } catch (e) { return def; } };
+// 選んで覚えてある物。段が足りないときは、だれでも使える物にもどす
+const chosen = (list, key, def) => { const k = localStorage.getItem(key); return list[k] && list[k].m <= lvl() ? k : def; };
+let placeKey = 'bath', place = PLACES.bath;
+let pipe = 0, flushed = 0, fog = 0;              // 朝の洗面台：管にたまった冷たい水の量・流した量・鏡のくもり
+let wind = 0, blowing = false, windAt = 0, chill = 0;   // 露天風呂：風の強さ（0〜1）・吹いているか・次に変わる時刻・冷める温度
+const felt = () => temp - wind * chill;          // 体に届く温度
+const between = a => a[0] + Math.random() * (a[1] - a[0]);
+
+function setPlace() {
+  placeKey = chosen(PLACES, 'shower-place', 'bath');
+  place = PLACES[placeKey];
+  HEAD = place.water;
+  if ($('room').getAttribute('href') !== place.room) $('room').setAttribute('href', place.room);
+  $('view').setAttribute('transform', `translate(${-place.shift} 0)`);
+  taps.forEach((t, i) => {
+    [t.x, t.y] = place.taps[i];
+    const c = $(t.round).firstElementChild;
+    [[t.hit, 'cx', t.x], [t.hit, 'cy', t.y], [c, 'cx', t.x], [c, 'cy', t.y], [t.img, 'clip-path', `url(#${place.cut ? t.round : t.clip})`]].forEach(([el, k, v]) => el.setAttribute(k, v));
+    if (t.img.getAttribute('href') !== place.handles) t.img.setAttribute('href', place.handles);
+  });
+  $('go').textContent = place.go;
+  best = load(place.best, null);
+}
+
+function drawLamp() {
+  const l = LAMPS[chosen(LAMPS, 'shower-lamp', 'yuhi')], s = $('lamp').style;
+  s.background = l.colors ? `${l.round ? 'radial-gradient(circle at 50% 55%' : 'linear-gradient(180deg'}, ${l.colors.join(', ')})` : '';
+  s.mixBlendMode = l.blend || ''; s.opacity = l.alpha || '';
+}
+
+// 選ぶ札。鍵つきの物も「★」つきで見せて、押したら合言葉の入口へ案内する
+function drawPick() {
+  const row = (id, title, list, now, kind) => $(id).innerHTML = `<span>${title}</span>` + Object.entries(list).map(([k, it]) =>
+    `<button data-${kind}="${k}" class="${k === now ? 'on' : ''}${it.m > lvl() ? ' lock' : ''}">${it.m ? '<i>★</i>' : ''}${it.name}</button>`).join('');
+  row('pickPlace', '場所', PLACES, placeKey, 'place');
+  row('pickLamp', '明かり', LAMPS, chosen(LAMPS, 'shower-lamp', 'yuhi'), 'lamp');
+  const extra = Object.keys(SECRETS).filter(k => SECRETS[k].m), found = load('shower-msecret', []).filter(k => extra.includes(k)).length;
+  $('pickSecret').innerHTML = lvl() >= 1 ? `<span>かくし結果 ＋${extra.length}：見つけた ${found}／${extra.length}</span>`
+    : `<button data-secret="1" class="lock"><i>★</i>かくし結果 ＋${extra.length}</button>`;
+}
+function lockNote(m) {
+  $('pickNote').innerHTML = lvl() >= 1 ? `<div>${['', 'おやつ', 'ごはん'][m]}プランから遊べます。</div>`
+    : `<div>月額メンバー限定です。</div><div>下の「★ 月額メンバーの方はこちら」へどうぞ。</div>`;
+  const door = document.querySelector('[data-gh-member]');
+  if (door.scrollIntoView) door.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+$('pick').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const kind = b.dataset.place ? 'place' : b.dataset.lamp ? 'lamp' : '', key = b.dataset[kind];
+  const it = kind === 'place' ? PLACES[key] : kind === 'lamp' ? LAMPS[key] : { m: 1 };
+  if (it.m > lvl()) { lockNote(it.m); return; }
+  $('pickNote').textContent = '';
+  if (kind === 'lamp') { localStorage.setItem('shower-lamp', key); if (state !== 'end' || placeKey === 'bath') drawLamp(); drawPick(); return; }
+  if (state === 'pour' || key === placeKey) return;   // 浴びている間は変えない
+  localStorage.setItem('shower-place', key);
+  reset();
+});
+// 合言葉を入れた・期限が切れたとき：読み込み直さずに、鍵と選べる物を描き直す
+addEventListener('gh-member', () => {
+  if (state !== 'end' || placeKey === 'bath') drawLamp();
+  if (state === 'ready' && chosen(PLACES, 'shower-place', 'bath') !== placeKey) reset();
+  else drawPick();
+  if (lvl() >= 1) $('pickNote').textContent = '';
+  if (state === 'end' && last) makeCard(last);   // 結果の画像の「★ サポーター」の印
+  preloadAdd(Object.values(SECRETS).filter(x => (x.m || 0) <= lvl()).map(x => x.img));
+});
+let last = null;                                 // いま出ている結果（画像を作り直すとき用）
 const HIDDEN = '??.?℃';
 
 function drawCheck() {
@@ -320,15 +450,18 @@ function drawCheck() {
 function reset() {
   stopAll();
   state = 'ready';
+  setPlace(); drawPick(); drawLamp();
   // 毎回お湯と水の温度を変えて、回す角度の丸暗記を防ぐ
-  lo = PARAM.coldMin + Math.random() * (PARAM.coldMax - PARAM.coldMin);
+  lo = between(place.cold || [PARAM.coldMin, PARAM.coldMax]);
   hi = PARAM.hotMin + Math.random() * (PARAM.hotMax - PARAM.hotMin);
+  pipe = place.pipe ? between([place.pipe.min, place.pipe.max]) : 0; flushed = 0; fog = 0;
+  chill = place.wind ? between(place.wind.chill) : 0; wind = 0; blowing = false; windAt = now() + (place.wind ? between(place.wind.calm) : 0);
   temp = lo; mixed = { h: 0, c: 0 }; hist = [{ t: now(), h: 0, c: 0 }];
   taps.forEach(t => { t.angle = 0; drawTap(t); });
   checks = PARAM.checks; peekUntil = 0; drawCheck();
   $('temp').textContent = HIDDEN;
-  $('info').textContent = '蛇口をぐるっと回すとスタート';
-  $('tint').style.background = '';
+  $('info').innerHTML = '蛇口をぐるっと回すとスタート' + (place.hint ? `<small>${place.hint}</small>` : '');
+  $('tint').style.background = $('tint').style.mixBlendMode = '';
   $('pic').style.display = 'none';
   $('pic').onload = null;
   $('stage').className = '';
@@ -344,16 +477,25 @@ function showBest() {
 
 function loop() {
   const t = now(), dt = Math.min(0.1, t - prev); prev = t;
+  if (place.wind && state !== 'end') {
+    // 風は、吹く・やむをくり返す。強さはなめらかに変わる
+    if (t >= windAt) { blowing = !blowing; windAt = t + between(blowing ? place.wind.gust : place.wind.calm); }
+    wind += ((blowing ? 1 : 0) - wind) * (1 - Math.exp(-dt / place.wind.ramp));
+  }
   if (state === 'run' || state === 'pour') {
     hist.push({ t, h: hotTap.angle / PARAM.turn, c: coldTap.angle / PARAM.turn });
     while (hist.length > 1 && hist[1].t <= t - PARAM.delay) hist.shift();
     mixed = hist[0];
     const total = mixed.h + mixed.c;
     if (total > 0) {
-      const target = lo + (hi - lo) * mixed.h / total;    // 混ぜた割合で温度が決まる
+      // 朝の洗面台：管の冷たい水を流しきるまで、お湯の側からも水が出る
+      const warm = place.pipe ? Math.max(0, Math.min(1, (flushed - pipe) / place.pipe.warm)) : 1;
+      flushed += mixed.h * dt;
+      if (place.fog && mixed.h > 0) fog += (warm - fog) * (1 - Math.exp(-dt / .9));
+      const target = lo + (hi - lo) * warm * mixed.h / total;    // 混ぜた割合で温度が決まる
       temp += (target - temp) * (1 - Math.exp(-dt / PARAM.lag));
     }
-    if (state === 'run') $('temp').textContent = t < peekUntil ? temp.toFixed(1) + '℃' : HIDDEN;
+    if (state === 'run') $('temp').textContent = t < peekUntil ? felt().toFixed(1) + '℃' : HIDDEN;
     if (state === 'run') $('info').textContent = `${(t - started).toFixed(2)}秒`;
     else if (t - pressed >= PARAM.settle) finish();
   }
@@ -383,9 +525,13 @@ function findSecret(r) {
     sekkachi: r.time <= PARAM.fast,
     nandatta: r.used === PARAM.checks && (r.tier === 'cold' || r.tier === 'hot'),
     zorome: /^(\d)\1\.\1$/.test(r.shown.toFixed(1)),
-    seven: r.time.toFixed(2).endsWith('.77')
+    seven: r.time.toFixed(2).endsWith('.77'),
+    // 月額メンバーのおまけ
+    gensen: r.hot >= 1 && r.cold < 1,
+    mizuburo: r.cold >= 1 && r.hot < 1,
+    kamihitoe: r.diff === .1
   };
-  return Object.keys(SECRETS).find(k => hit[k]) || null;
+  return Object.keys(SECRETS).find(k => hit[k] && (SECRETS[k].m || 0) <= lvl()) || null;
 }
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -396,7 +542,7 @@ function finish() {
   stopAll();
   peekUntil = 0;
   const time = pressed - started;
-  const shown = Math.round(temp * 10) / 10;
+  const shown = Math.round(felt() * 10) / 10;
   const diff = Math.round(Math.abs(shown - PARAM.goal) * 10) / 10;
   const dry = hotTap.angle < 1 && coldTap.angle < 1;
   const used = PARAM.checks - checks;
@@ -408,14 +554,17 @@ function finish() {
     time: Math.max(0, Math.floor(time - PARAM.freeTime)) * PARAM.perSec
   };
   const score = dry ? 0 : Math.max(0, PARAM.full[0] - lost.temp - lost.check - lost.time);
-  const key = findSecret({ shown, time, used, dry, tier, hot: hotTap.angle, cold: coldTap.angle });
+  const key = findSecret({ shown, time, used, dry, tier, diff, hot: hotTap.angle, cold: coldTap.angle });
   const secret = key ? SECRETS[key] : null;
   const scene = SCENES[tier];
-  const r = {
+  if (secret && secret.m) { localStorage.setItem('shower-msecret', JSON.stringify([...new Set([...load('shower-msecret', []), key])])); drawPick(); }
+  // 結果の絵はお風呂場の物。ほかの場所では、その場所の絵（pics）があればそれ、なければ蛇口の絵に光（LIGHTS）をあてる
+  const pics = placeKey === 'bath' ? null : place.pics || {};
+  const r = last = {
     tier, dry,
     miracle: key === 'miracle',
     gold: !!secret || tier === 'god',
-    img: secret && secret.img ? secret.img : dry ? null : scene.img,
+    img: pics ? (dry ? null : pics[tier] || null) : secret && secret.img ? secret.img : dry ? null : scene.img,
     temp: dry ? '--.-℃' : shown.toFixed(1) + '℃',
     time: time.toFixed(2) + '秒',
     score: score + '点',
@@ -430,7 +579,9 @@ function finish() {
   $('word').textContent = r.word;
   $('word').style.fontSize = Math.min(9, 90 / r.word.length) + 'cqw';   // 長い言葉は1行に収まる大きさにする
   $('detail').textContent = r.detail;
-  $('tint').style.background = r.img ? '' : scene.tint;
+  $('tint').style.background = r.img ? '' : pics ? `linear-gradient(180deg, ${LIGHTS[tier].colors.join(', ')})` : scene.tint;
+  $('tint').style.mixBlendMode = pics ? LIGHTS[tier].blend : '';
+  if (pics) $('lamp').style.background = '';   // 結果の光を、明かりの色とまぜない
   const effect = tier === 'hot' ? 'shake' : tier === 'cold' ? 'shiver' : tier === 'god' ? 'god' : '';
   $('stage').className = ['done', effect, secret ? 'secret' : '', r.miracle ? 'miracle' : ''].join(' ');
   if (r.img) { $('pic').onload = () => $('pic').style.display = 'block'; $('pic').src = r.img; }
@@ -442,21 +593,28 @@ function finish() {
   // 自己ベストは点数の高い順、同じなら速い順
   if (score > 0 && (!best || score > best.score || (score === best.score && time < best.time))) {
     best = { score, temp: shown, time };
-    localStorage.setItem('shower-best7', JSON.stringify(best));
+    localStorage.setItem(place.best, JSON.stringify(best));
     $('detail').textContent += ' ・ 自己ベスト！';
   }
   showBest();
   $('after').style.display = 'block';
-  r.text = `${r.score}｜${r.temp}／${r.time}（確認${used}回）\n【${r.label}】${r.word}\n#40度にして浴びろ`;
+  r.text = `${place.m ? `〈${place.name}〉` : ''}${r.score}｜${r.temp}／${r.time}（確認${used}回）\n【${r.label}】${r.word}\n#40度にして浴びろ`;
   makeCard(r);
 }
 
 /* ---- 結果の絵を先に読み込んでおく ---- */
 // 結果が出てから読み込み始めると、スマホの回線では絵が遅れて出る。遊んでいる間に1枚ずつ読んでおく（1枚ずつなので、遊ぶのをじゃましない）
-const preloadList = [...Object.values(SCENES), ...Object.values(SECRETS)].map(x => x.img).filter(Boolean);
-const preloaded = [];
+const preloadList = [...Object.values(SCENES), ...Object.values(SECRETS).filter(x => !x.m)].map(x => x.img).filter(Boolean);
+const preloaded = [], asked = new Set(preloadList);
+let preloading = true;
+// あとから増えた絵（月額メンバーのかくし結果）を、読み込む列に足す
+function preloadAdd(list) {
+  list.forEach(src => { if (src && !asked.has(src)) { asked.add(src); preloadList.push(src); } });
+  if (!preloading) preloadNext();
+}
 function preloadNext() {
   const src = preloadList.shift();
+  preloading = !!src;
   if (!src) return;
   const i = new Image();
   i.onload = i.onerror = () => setTimeout(preloadNext, 200);
@@ -482,9 +640,18 @@ async function makeCard(r) {
     if (r.img) g.drawImage(await loadImg(r.img), 0, 0);
     else {
       // 結果の絵がないときは、回した蛇口そのままのお風呂場
-      const [room, handles] = await Promise.all([loadImg('images/room.webp'), loadImg('images/handles.webp')]);
+      const [room, handles] = await Promise.all([loadImg(place.room), loadImg(place.handles)]);
       g.drawImage(room, 0, 0);
-      [['clipHot', hotTap], ['clipCold', coldTap]].forEach(([id, t]) => {
+      // 明かりの色（画面と同じ重ね方）
+      const l = LAMPS[chosen(LAMPS, 'shower-lamp', 'yuhi')];
+      const lampOn = () => {
+        if (!l.colors) return;
+        const gr = l.round ? g.createRadialGradient(500, CARD.h * .55, 0, 500, CARD.h * .55, 920) : g.createLinearGradient(0, 0, 0, CARD.h);
+        l.colors.forEach((c, i) => gr.addColorStop(i / (l.colors.length - 1), c));
+        g.save(); g.globalCompositeOperation = l.blend; g.globalAlpha = l.alpha; g.fillStyle = gr; g.fillRect(0, 0, CARD.w, CARD.h); g.restore();
+      };
+      taps.forEach(t => {
+        const id = place.cut ? t.round : t.clip;
         const path = new Path2D();
         for (const el of $(id).children) {
           const p = new Path2D(), n = name => +el.getAttribute(name);
@@ -497,8 +664,16 @@ async function makeCard(r) {
         g.clip(path); g.drawImage(handles, 0, 0);
         g.restore();
       });
-      g.fillStyle = SCENES[r.tier].tint;
+      if (place === PLACES.bath) lampOn();
+      g.save();
+      if (place === PLACES.bath) g.fillStyle = SCENES[r.tier].tint;
+      else {
+        const gr = g.createLinearGradient(0, 0, 0, CARD.h);
+        LIGHTS[r.tier].colors.forEach((c, i) => gr.addColorStop(i, c));
+        g.globalCompositeOperation = LIGHTS[r.tier].blend; g.fillStyle = gr;
+      }
       g.fillRect(0, 0, CARD.w, CARD.h);
+      g.restore();
     }
     const write = (text, y, size, color = '#fff6e6', x = CARD.w / 2) => {
       g.font = `bold ${size}px "Yu Mincho", "Hiragino Mincho ProN", serif`;
@@ -536,7 +711,18 @@ async function makeCard(r) {
     g.restore();
     write(r.word, 1222, 94, r.gold ? gold : undefined);
     write(r.detail, 1312, 44);
-    write('40.0℃にして浴びろ', 1372, 34);
+    write('40.0℃にして浴びろ' + (place.m ? '｜' + place.name : ''), 1372, 34);
+    if (lvl() >= 1) {
+      // 月額メンバーの印
+      g.save();
+      g.font = 'bold 30px "Yu Mincho", "Hiragino Mincho ProN", serif';
+      const t = '★ サポーター', pw = g.measureText(t).width + 44;
+      g.beginPath(); g.roundRect((CARD.w - pw) / 2, 374, pw, 52, 26);
+      g.fillStyle = gold; g.fill();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a2200';
+      g.fillText(t, CARD.w / 2, 401);
+      g.restore();
+    }
     const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .9));
     if (card !== mine || !blob) return;
     mine.blob = blob;
@@ -601,7 +787,7 @@ $('go').addEventListener('pointerdown', () => {
   peekUntil = 0; $('temp').textContent = HIDDEN; $('check').disabled = true;
   $('go').disabled = true;
   $('before').style.display = 'none';
-  $('info').textContent = 'ジャーーー……';
+  $('info').textContent = place.pour;
 });
 // 手で確かめる：少しの間だけ温度が見える（動いている途中なら数字も動く）
 $('check').addEventListener('pointerdown', () => {
@@ -686,6 +872,10 @@ loop();
 })();
 </script>
 <!-- アクセス解析ここまで -->
+<script>
+// 月額メンバーのおまけの表（応援欄に出る）
+window.GH_PERKS=[["月550円",["限定のかくし結果（3つ・絵つき）","浴室の明かりの色（月夜・ネオン・ろうそく）","結果の画像に「★サポーター」の印"]],["月1,100円",["月550円のおまけを全部","＋ 新しい場所「朝の洗面台」","＋ 新しい場所「露天風呂のかけ湯」"]],["月3,300円",["月1,100円と月550円のおまけを全部","＋ 月に1つ、場所や結果をリクエスト"]]];
+</script>
 <script src="https://gunhana.com/gunhana-support.js" defer></script>
 </body>
 </html>
