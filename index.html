@@ -334,7 +334,13 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
 <script src="scenes.js?v=3"></script>
 <script>
 const $ = id => document.getElementById(id);
-const now = () => performance.now() / 1000;
+// ほかの画面を見ている間は、時計を止める
+let away = 0, awayAt = 0;
+const now = () => ((awayAt || performance.now()) - away) / 1000;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) awayAt = awayAt || performance.now();
+  else if (awayAt) { away += performance.now() - awayAt; awayAt = 0; }
+});
 
 /* ---- 蛇口 ---- */
 const taps = [
