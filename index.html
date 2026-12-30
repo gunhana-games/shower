@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<script src="lang/lang.js?v=8d1ae29"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>40.0℃にして浴びろ</title>
 <!-- 検索やSNSで表示される説明・カード画像（公開先：https://gunhana.com/shower/） -->
@@ -41,6 +42,9 @@
   #word { font-size: 9cqw; font-weight: bold; white-space: nowrap; line-height: 1.5; }
   #detail { font-size: 4.2cqw; }
   #mute { position: absolute; right: 2cqw; top: 2cqw; margin: 0; padding: 4px 10px; font-size: 13px; background: #000a; }
+  /* 言葉のえらぶボタン（浴室の左下。結果が出ている間は、文字に重ならないように消す） */
+  #stage [data-gh-lang] { position: absolute; left: 8px; bottom: 8px; z-index: 2; justify-content: flex-start; }
+  #stage.done [data-gh-lang] { display: none; }
   #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
   #stage.god #word, #stage.secret #word { color: #ffe27a; }
   #stage.god #label, #stage.secret #label { background: #ffe27a; border-color: #fff; color: #3a2200; }
@@ -303,6 +307,7 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
   <div id="panel"><div id="label"></div><div id="word"></div><div id="detail"></div></div>
   <div id="flash"></div>
   <button id="mute"></button>
+  <div data-gh-lang></div>
 </div>
 <div id="before"><button id="check" disabled>手で確かめる</button><button id="go" disabled>浴びる</button></div>
 <div id="after">
@@ -607,7 +612,8 @@ addEventListener('gh-member', () => {
   preloadAdd(Object.values(SECRETS).filter(x => (x.m || 0) <= lvl()).map(x => x.img));
 });
 let last = null;                                 // いま出ている結果（画像を作り直すとき用）
-const HIDDEN = '??.?℃';
+const DEG = ghLang.id === 'en' ? '°C' : '℃';     // 英語では °C と書く
+const HIDDEN = '??.?' + DEG;
 
 function drawCheck() {
   // 確かめるたびに満点が下がる。押す前にそれが分かるように書いておく
@@ -664,7 +670,7 @@ function loop() {
       const target = lo + (hi - lo) * warm * mixed.h / total;    // 混ぜた割合で温度が決まる
       temp += (target - temp) * (1 - Math.exp(-dt / PARAM.lag));
     }
-    if (state === 'run') $('temp').textContent = t < peekUntil ? felt().toFixed(1) + '℃' : HIDDEN;
+    if (state === 'run') $('temp').textContent = t < peekUntil ? felt().toFixed(1) + DEG : HIDDEN;
     if (state === 'run') $('info').textContent = `${(t - started).toFixed(2)}秒`;
     else if (t - pressed >= PARAM.settle) finish();
   }
@@ -734,7 +740,7 @@ function finish() {
     miracle: key === 'miracle',
     gold: !!secret || tier === 'god',
     img: pics ? (dry ? null : pics[tier] || null) : secret && secret.img ? secret.img : dry ? null : scene.img,
-    temp: dry ? '--.-℃' : shown.toFixed(1) + '℃',
+    temp: (dry ? '--.-' : shown.toFixed(1)) + DEG,
     time: time.toFixed(2) + '秒',
     score: score + '点',
     label: secret ? secret.name : scene.name,
@@ -747,6 +753,10 @@ function finish() {
   $('label').textContent = r.label;
   $('word').textContent = r.word;
   $('word').style.fontSize = Math.min(9, 90 / r.word.length) + 'cqw';   // 長い言葉は1行に収まる大きさにする
+  if (ghLang.id !== 'ja') {   // ほかの言語は、出てくる言葉の幅を計って、1行に収める
+    const c = document.createElement('canvas').getContext('2d'); c.font = 'bold 100px ' + getComputedStyle($('word')).fontFamily;
+    $('word').style.fontSize = Math.min(9, 9200 / c.measureText(T(r.word)).width) + 'cqw';
+  }
   $('detail').textContent = r.detail;
   $('tint').style.background = r.img ? '' : pics ? `linear-gradient(180deg, ${LIGHTS[tier].colors.join(', ')})` : scene.tint;
   $('tint').style.mixBlendMode = pics ? LIGHTS[tier].blend : '';
@@ -845,6 +855,9 @@ async function makeCard(r) {
       g.restore();
     }
     const write = (text, y, size, color = '#fff6e6', x = CARD.w / 2) => {
+      if (ghLang.id !== 'ja') {   // ほかの言語は、つぶさずに、同じ形のまま小さくする
+        text = T(text); g.font = `bold ${size}px "Yu Mincho", "Hiragino Mincho ProN", serif`; size *= Math.min(1, (CARD.w - 60) / g.measureText(text).width);
+      }
       g.font = `bold ${size}px "Yu Mincho", "Hiragino Mincho ProN", serif`;
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       g.shadowColor = '#000'; g.shadowBlur = 16;
@@ -930,7 +943,7 @@ $('save').addEventListener('click', async () => {
 $('close').addEventListener('click', () => $('viewer').style.display = 'none');
 
 $('share').addEventListener('click', async () => {
-  const text = card.text + (pageUrl() ? '\n' + pageUrl() : '');
+  const text = T(card.text) + (pageUrl() ? '\n' + pageUrl() : '');
   if (await shareImage(text)) return;
   // Xの投稿画面には外から画像を渡せないので、コピーしておいて貼り付けてもらう
   let copy = null;

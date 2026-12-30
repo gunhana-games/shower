@@ -21,3 +21,9 @@
 | かくし結果の絵（`gensen` 源泉かけ流し・`mizuburo` 水風呂・`kamihitoe` 紙一重） | ChatGPT の画像生成で作成 | 自作 |
 | 新しい場所の絵（`basin` `basin-handles` 朝の洗面台・`roten` `roten-handles` 露天風呂） | ChatGPT の画像生成で作成（ハンドルは切り抜き） | 自作 |
 | 効果音（`sounds/`） | 効果音ラボ | [効果音ラボ](https://soundeffect-lab.info/) の利用規約による（表示は任意） |
+
+## ほかの言語（英語・中国語・韓国語）
+
+- 最初の画面のボタン（`data-gh-lang`）で切りかわる。`lang/` と `howto/<言語>/` は道具で作った物なので、手で直さない。
+- 訳の元は `アプリ/tools/lang/dict/shower-game/`。作り方は `アプリ/tools/lang/書き方.md`。文や遊び方を変えたら、訳も足して作り直す。
+- `lang/` の書体は Google Fonts の物（SIL Open Font License 1.1 など。作者と出どころは `lang/LICENSE.txt`）。
