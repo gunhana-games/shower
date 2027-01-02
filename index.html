@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<script src="lang/lang.js?v=8d1ae29"></script>
+<script src="lang/lang.js?v=3f0e086"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>40.0℃にして浴びろ</title>
 <!-- 検索やSNSで表示される説明・カード画像（公開先：https://gunhana.com/shower/） -->
@@ -92,6 +92,8 @@
   /* 応援欄（gunhana-support.js）は結果が出てから */
   [data-gh-support] { display: none; }
   #stage.done ~ [data-gh-support] { display: block; }
+  /* 題名より上の細い帯（イベントの案内・月額メンバー）の分だけ、下げる */
+  body.asobi [data-gh-top] { visibility: hidden; }   /* 遊んでいる間は、場所だけ残してかくす（絵が動かないように） */
 </style>
 </head>
 <body>
@@ -257,6 +259,7 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
 })();
 </script>
 <!-- 遊び方とコツここまで -->
+<div data-gh-member data-gh-top></div>
 <h1>40.0℃にして浴びろ</h1>
 <div id="stage">
   <svg id="scene" viewBox="0 0 1000 1402">
@@ -322,7 +325,6 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
   <button id="close">とじる</button>
 </div>
 <div id="best"></div>
-<div data-gh-notice></div>
 <div id="pick">
   <div class="row" id="pickPlace"></div>
   <div class="row" id="pickLamp"></div>
@@ -333,7 +335,6 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
   <a class="more gh-howto-open" href="#gh-howto">遊び方とコツ</a><a class="more" href="https://gunhana.com/">ほかのゲームも遊ぶ</a>
   <a href="https://x.com/gunhana_games" target="_blank" rel="noopener">作者のX</a>
 </div>
-<div data-gh-member></div>
 <div data-gh-support></div>
 
 <script src="scenes.js?v=3"></script>
@@ -586,7 +587,7 @@ function drawPick() {
 }
 function lockNote(m) {
   $('pickNote').innerHTML = lvl() >= 1 ? `<div>${['', 'おやつ', 'ごはん'][m]}プランから遊べます。</div>`
-    : `<div>月額メンバー限定です。</div><div>下の「★ 月額メンバーの方はこちら」へどうぞ。</div>`;
+    : `<div>月額メンバー限定です。</div><div>上の「★ 月額メンバーの方はこちら」へどうぞ。</div>`;
   const door = document.querySelector('[data-gh-member]');
   if (door.scrollIntoView) door.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
@@ -651,6 +652,7 @@ function showBest() {
 }
 
 function loop() {
+  document.body.classList.toggle('asobi', state === 'run' || state === 'pour');
   const t = now(), dt = Math.min(0.1, t - prev); prev = t;
   if (place.wind && state !== 'end') {
     // 風は、吹く・やむをくり返す。強さはなめらかに変わる
@@ -980,10 +982,11 @@ $('check').addEventListener('pointerdown', () => {
 });
 $('again').onclick = reset;
 
+const topH = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gh-top')) || 0;   // 題名より上の帯の高さ
 function fit() {
-  $('stage').style.width = Math.max(240, Math.min(innerWidth - 12, (innerHeight - 130) * 1000 / 1402, 600)) + 'px';
+  $('stage').style.width = Math.max(240, Math.min(innerWidth - 12, (innerHeight - 130 - topH()) * 1000 / 1402, 600)) + 'px';
 }
-addEventListener('resize', fit);
+addEventListener('resize', fit); addEventListener('gh-top', fit);
 
 fit();
 reset();
