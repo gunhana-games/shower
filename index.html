@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<script src="lang/lang.js?v=3f0e086"></script>
+<script src="lang/lang.js?v=ec6410a"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>40.0℃にして浴びろ</title>
 <!-- 検索やSNSで表示される説明・カード画像（公開先：https://gunhana.com/shower/） -->
@@ -587,7 +587,7 @@ function drawPick() {
 }
 function lockNote(m) {
   $('pickNote').innerHTML = lvl() >= 1 ? `<div>${['', 'おやつ', 'ごはん'][m]}プランから遊べます。</div>`
-    : `<div>月額メンバー限定です。</div><div>上の「★ 月額メンバーの方はこちら」へどうぞ。</div>`;
+    : `<div>月額メンバー限定です。</div><div>上の「メンバーの方」へどうぞ。</div>`;
   const door = document.querySelector('[data-gh-member]');
   if (door.scrollIntoView) door.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
